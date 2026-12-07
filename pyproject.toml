@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-shield"
+version = "0.1.0"
+description = "Detector open-source de voz clonada (deepfake) em tempo real para chamadas e lives"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Kauê Cerqueira Martins Campos", email = "kauecampos1505@gmail.com" }]
+keywords = ["deepfake", "voice-cloning", "anti-spoofing", "aasist", "audio", "security"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Topic :: Security",
+]
+dependencies = [
+    "numpy>=1.26",
+    "onnxruntime>=1.17",
+]
+
+[project.optional-dependencies]
+microphone = ["sounddevice>=0.4.6"]
+model-download = ["huggingface_hub>=0.25"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+    "voice-shield[microphone]",
+    "voice-shield[model-download]",
+]
+
+[project.scripts]
+voice-shield = "voice_shield.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/kauecampos1505/voice-shield"
+Repository = "https://github.com/kauecampos1505/voice-shield"
+Issues = "https://github.com/kauecampos1505/voice-shield/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+voice_shield = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501"]
