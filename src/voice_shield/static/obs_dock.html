@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Shield — OBS Dock</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:transparent; color:#fff; }
+  .dock { display:flex; align-items:center; gap:12px; padding:10px 16px; border-radius:12px;
+          background:rgba(11,18,32,.92); border:2px solid #22d3ee; max-width:640px; }
+  .dock.alert { border-color:#f87171; background:rgba(61,17,19,.95); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { filter:brightness(1.25); } }
+  .shield { font-size:26px; }
+  .score { font-size:30px; font-weight:800; line-height:1; }
+  .label { font-size:13px; opacity:.85; }
+  .big { font-size:16px; font-weight:700; }
+  .sub { font-size:12px; opacity:.75; }
+</style>
+</head>
+<body>
+<div class="dock" id="dock">
+  <div class="shield">🛡️</div>
+  <div>
+    <div class="big" id="title">Voice Shield — aguardando áudio</div>
+    <div class="sub" id="sub">Monitoramento local de voz clonada</div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <div class="score" id="score">—</div>
+    <div class="label">score / 100</div>
+  </div>
+</div>
+<script>
+async function refresh() {
+  try {
+    const res = await fetch('/api/status');
+    const s = await res.json();
+    const dock = document.getElementById('dock');
+    const title = document.getElementById('title');
+    const sub = document.getElementById('sub');
+    document.getElementById('score').textContent = s.current_score.toFixed(0);
+    if (s.current_score >= s.threshold && s.running) {
+      dock.classList.add('alert');
+      title.textContent = '⚠️ VOZ SUSPEITA — verifique o locutor';
+      sub.textContent = 'Score ' + s.current_score.toFixed(0) + ' — backend ' + s.backend;
+    } else {
+      dock.classList.remove('alert');
+      title.textContent = s.running ? 'Voice Shield — monitorando' : 'Voice Shield — parado';
+      sub.textContent = 'Backend ' + s.backend + ' · ' + s.alerts_count + ' alerta(s)';
+    }
+  } catch (e) { /* mantém o último estado visível */ }
+}
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>
