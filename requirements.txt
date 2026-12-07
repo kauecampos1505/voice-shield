@@ -1,0 +1,6 @@
+numpy>=1.26
+onnxruntime>=1.17
+# Opcional: captura de microfone/loopback (requer PortAudio no sistema)
+# sounddevice>=0.4.6
+# Opcional: download do modelo via huggingface_hub
+# huggingface_hub>=0.25
