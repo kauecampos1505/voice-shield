@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Voice Shield — logo</title>
+  <desc>Escudo azul-marinho com onda de áudio em ciano. Versão vetorial simplificada do logotipo do Voice Shield.</desc>
+  <rect width="512" height="512" rx="96" fill="#0B1220"/>
+  <!-- Shield -->
+  <path d="M256 64 L400 120 V256 C400 352 336 424 256 448 C176 424 112 352 112 256 V120 Z" fill="#12294D" stroke="#22D3EE" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M256 96 L368 142 V256 C368 332 318 392 256 414 C194 392 144 332 144 256 V142 Z" fill="#0E1E3A"/>
+  <!-- Audio waveform bars -->
+  <g fill="#22D3EE">
+    <rect x="176" y="226" width="14" height="60" rx="7"/>
+    <rect x="200" y="196" width="14" height="120" rx="7"/>
+    <rect x="224" y="166" width="14" height="180" rx="7"/>
+    <rect x="248" y="136" width="14" height="240" rx="7"/>
+    <rect x="272" y="166" width="14" height="180" rx="7"/>
+    <rect x="296" y="196" width="14" height="120" rx="7"/>
+    <rect x="320" y="226" width="14" height="60" rx="7"/>
+  </g>
+  <!-- Check mark -->
+  <path d="M228 330 L252 354 L292 306" fill="none" stroke="#34D399" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
