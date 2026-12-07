@@ -5,32 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voice Shield — OBS Dock</title>
 <style>
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:transparent; color:#fff; }
-  .dock { display:flex; align-items:center; gap:12px; padding:10px 16px; border-radius:12px;
-          background:rgba(11,18,32,.92); border:2px solid #22d3ee; max-width:640px; }
-  .dock.alert { border-color:#f87171; background:rgba(61,17,19,.95); animation:pulse 1s infinite; }
-  @keyframes pulse { 50% { filter:brightness(1.25); } }
-  .shield { font-size:26px; }
-  .score { font-size:30px; font-weight:800; line-height:1; }
-  .label { font-size:13px; opacity:.85; }
-  .big { font-size:16px; font-weight:700; }
-  .sub { font-size:12px; opacity:.75; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: transparent; color: #e6eef9;
+    -webkit-font-smoothing: antialiased;
+  }
+  .dock {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 18px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(16, 29, 51, .96), rgba(13, 24, 41, .96));
+    border: 2px solid #22d3ee;
+    box-shadow: 0 8px 28px rgba(2, 6, 18, .5);
+    max-width: 660px;
+  }
+  .dock.alert {
+    border-color: #f87171;
+    background: linear-gradient(180deg, rgba(61, 17, 19, .97), rgba(45, 12, 14, .97));
+    animation: pulse 1s infinite;
+  }
+  .dock.stopped { border-color: #33507e; opacity: .85; }
+  @keyframes pulse { 50% { filter: brightness(1.3); } }
+  .logo { width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+  .text { min-width: 0; }
+  .brand {
+    font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: #22d3ee; margin-bottom: 2px;
+  }
+  .dock.alert .brand { color: #fca5a5; }
+  .big { font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+  .sub { font-size: 12.5px; color: #93a6c4; margin-top: 2px; }
+  .score-box { margin-left: auto; text-align: right; flex-shrink: 0; }
+  .score { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .score.ok { color: #34d399; }
+  .score.warn { color: #fbbf24; }
+  .score.bad { color: #f87171; }
+  .label { font-size: 11px; color: #93a6c4; margin-top: 3px; text-transform: uppercase; letter-spacing: .08em; }
+  @media (prefers-reduced-motion: reduce) {
+    .dock.alert { animation: none; }
+  }
 </style>
 </head>
 <body>
 <div class="dock" id="dock">
-  <div class="shield">🛡️</div>
-  <div>
-    <div class="big" id="title">Voice Shield — aguardando áudio</div>
+  <img class="logo" src="/logo.png" alt="Voice Shield">
+  <div class="text">
+    <div class="brand">Voice Shield</div>
+    <div class="big" id="title">Aguardando áudio…</div>
     <div class="sub" id="sub">Monitoramento local de voz clonada</div>
   </div>
-  <div style="margin-left:auto;text-align:right">
-    <div class="score" id="score">—</div>
+  <div class="score-box">
+    <div class="score ok" id="score">—</div>
     <div class="label">score / 100</div>
   </div>
 </div>
 <script>
+function scoreClass(score) {
+  if (score >= 50) return 'bad';
+  if (score >= 30) return 'warn';
+  return 'ok';
+}
+
 async function refresh() {
   try {
     const res = await fetch('/api/status');
@@ -38,14 +74,20 @@ async function refresh() {
     const dock = document.getElementById('dock');
     const title = document.getElementById('title');
     const sub = document.getElementById('sub');
-    document.getElementById('score').textContent = s.current_score.toFixed(0);
+    const scoreEl = document.getElementById('score');
+    scoreEl.textContent = s.current_score.toFixed(0);
+    scoreEl.className = 'score ' + scoreClass(s.current_score);
+    dock.classList.remove('alert', 'stopped');
     if (s.current_score >= s.threshold && s.running) {
       dock.classList.add('alert');
-      title.textContent = '⚠️ VOZ SUSPEITA — verifique o locutor';
-      sub.textContent = 'Score ' + s.current_score.toFixed(0) + ' — backend ' + s.backend;
+      title.textContent = '⚠ VOZ SUSPEITA — verifique o locutor';
+      sub.textContent = 'Score ' + s.current_score.toFixed(0) + ' · backend ' + s.backend;
+    } else if (!s.running) {
+      dock.classList.add('stopped');
+      title.textContent = 'Voice Shield — parado';
+      sub.textContent = 'Backend ' + s.backend + ' · ' + s.alerts_count + ' alerta(s)';
     } else {
-      dock.classList.remove('alert');
-      title.textContent = s.running ? 'Voice Shield — monitorando' : 'Voice Shield — parado';
+      title.textContent = s.current_score >= 30 ? 'Atenção — score elevado' : 'Monitorando — voz aparentemente real';
       sub.textContent = 'Backend ' + s.backend + ' · ' + s.alerts_count + ' alerta(s)';
     }
   } catch (e) { /* mantém o último estado visível */ }
