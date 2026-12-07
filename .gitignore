@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+*.egg
+.venv/
+venv/
+env/
+.Python
+
+# Testes e cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Ferramentas
+.mypy_cache/
+.ruff_cache/
+
+# Dados locais do usuário (nunca versionar)
+.voice-shield/
+*.jsonl
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Áudios reais do usuário (só os sintéticos de examples/ entram no repo)
+*.wav
+!examples/*.wav
+*.mp3
+*.m4a
+*.ogg
