@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Shield — Painel</title>
+<style>
+  :root { --bg:#0b1220; --panel:#12203a; --panel2:#0e1a2e; --text:#e5eefb; --muted:#8ea3c0;
+          --cyan:#22d3ee; --green:#34d399; --amber:#fbbf24; --red:#f87171; --line:#1f3355; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:14px; padding:18px 24px; border-bottom:1px solid var(--line); }
+  header img { width:48px; height:48px; border-radius:12px; }
+  header h1 { font-size:20px; margin:0; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  main { max-width:980px; margin:0 auto; padding:24px; display:grid; gap:18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .score-row { display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+  .score { font-size:56px; font-weight:800; line-height:1; }
+  .score small { font-size:18px; color:var(--muted); }
+  .verdict { font-size:18px; font-weight:700; padding:8px 16px; border-radius:999px; background:#123524; color:var(--green); }
+  .verdict.warn { background:#3a2c07; color:var(--amber); }
+  .verdict.alert { background:#3d1113; color:var(--red); }
+  .bar { height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; margin-top:14px; }
+  .bar > div { height:100%; width:0%; background:linear-gradient(90deg,var(--green),var(--amber) 60%,var(--red)); transition:width .3s; }
+  .meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:16px; }
+  .meta div { background:var(--panel2); border-radius:10px; padding:10px 12px; }
+  .meta span { display:block; font-size:12px; color:var(--muted); }
+  .meta strong { font-size:18px; }
+  canvas { width:100%; height:140px; background:var(--panel2); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-size:12px; text-transform:uppercase; }
+  .badge { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .badge.alert { background:#3d1113; color:var(--red); }
+  .badge.result { background:#132a4a; color:var(--cyan); }
+  label { font-size:13px; color:var(--muted); }
+  input[type=number] { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; width:90px; }
+  button { background:var(--cyan); color:#04202a; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; }
+  button:hover { filter:brightness(1.1); }
+  footer { color:var(--muted); font-size:12px; text-align:center; padding:0 24px 24px; }
+  .empty { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="Voice Shield">
+  <div>
+    <h1>Voice Shield</h1>
+    <p>Detecção de voz clonada em tempo real — 100% local, nada sai da sua máquina.</p>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <div class="score-row">
+      <div class="score"><span id="score">—</span><small> / 100</small></div>
+      <div><span id="verdict" class="verdict">aguardando áudio</span></div>
+    </div>
+    <div class="bar"><div id="barfill"></div></div>
+    <div class="meta">
+      <div><span>Backend</span><strong id="backend">—</strong></div>
+      <div><span>Latência (última janela)</span><strong id="latency">—</strong></div>
+      <div><span>Janelas analisadas</span><strong id="results">0</strong></div>
+      <div><span>Alertas</span><strong id="alerts">0</strong></div>
+      <div><span>Maior score</span><strong id="maxscore">0</strong></div>
+      <div><span>Status</span><strong id="running">—</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 12px;font-size:16px">Score ao longo do tempo</h2>
+    <canvas id="chart" width="900" height="140"></canvas>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 12px;font-size:16px">Configuração</h2>
+    <label for="threshold">Limiar de alerta (0–100):</label>
+    <input type="number" id="threshold" min="0" max="100" step="1" value="50">
+    <button id="apply">Aplicar</button>
+    <span id="saved" style="color:var(--green);font-size:13px;margin-left:8px"></span>
+    <p style="color:var(--muted);font-size:13px">Um alerta só é emitido após 2 janelas consecutivas acima do limiar, com pausa de 30 s entre alertas.</p>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 12px;font-size:16px">Eventos recentes</h2>
+    <div id="events"><p class="empty">Nenhum evento ainda.</p></div>
+  </section>
+</main>
+<footer>
+  Voice Shield — ferramenta de alerta, não uma garantia. Um score alto é um sinal de risco: confirme a identidade do locutor por outro canal.
+</footer>
+<script>
+const history = [];
+const chart = document.getElementById('chart');
+const ctx = chart.getContext('2d');
+
+function drawChart() {
+  ctx.clearRect(0, 0, chart.width, chart.height);
+  ctx.strokeStyle = '#1f3355';
+  ctx.beginPath(); ctx.moveTo(0, 70); ctx.lineTo(chart.width, 70); ctx.stroke();
+  if (history.length < 2) return;
+  ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.beginPath();
+  history.forEach((v, i) => {
+    const x = (i / 59) * chart.width;
+    const y = chart.height - (v / 100) * chart.height;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function verdictClass(score) {
+  if (score >= 50) return 'alert';
+  if (score >= 30) return 'warn';
+  return '';
+}
+function verdictText(score, running) {
+  if (!running) return 'monitoramento parado';
+  if (score >= 50) return 'suspeito — verificar locutor';
+  if (score >= 30) return 'atenção';
+  return 'voz aparentemente real';
+}
+
+async function refresh() {
+  const res = await fetch('/api/status');
+  const s = await res.json();
+  document.getElementById('score').textContent = s.current_score.toFixed(0);
+  document.getElementById('barfill').style.width = Math.min(100, s.current_score) + '%';
+  const v = document.getElementById('verdict');
+  v.textContent = verdictText(s.current_score, s.running);
+  v.className = 'verdict ' + verdictClass(s.current_score);
+  document.getElementById('backend').textContent = s.backend + (s.backend === 'heuristic' ? ' (fallback)' : '');
+  document.getElementById('latency').textContent = s.last_latency_ms.toFixed(0) + ' ms';
+  document.getElementById('results').textContent = s.results_count;
+  document.getElementById('alerts').textContent = s.alerts_count;
+  document.getElementById('maxscore').textContent = s.max_score.toFixed(0);
+  document.getElementById('running').textContent = s.running ? 'monitorando' : 'parado';
+  document.getElementById('threshold').value = s.threshold;
+  const box = document.getElementById('events');
+  const evs = (s.last_events || []).slice().reverse();
+  if (evs.length) {
+    box.innerHTML = '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Score</th><th>Backend</th><th>Mensagem</th></tr></thead><tbody>' +
+      evs.map(e => `<tr><td>${new Date(e.timestamp * 1000).toLocaleTimeString('pt-BR')}</td>` +
+        `<td><span class="badge ${e.kind}">${e.kind === 'alert' ? 'ALERTA' : 'resultado'}</span></td>` +
+        `<td>${e.spoof_score.toFixed(0)}</td><td>${e.backend}</td><td>${e.message || '—'}</td></tr>`).join('') +
+      '</tbody></table>';
+  }
+}
+
+const es = new EventSource('/api/events');
+es.onmessage = (msg) => {
+  const e = JSON.parse(msg.data);
+  if (e.kind === 'result' || e.kind === 'alert') {
+    history.push(e.spoof_score);
+    if (history.length > 60) history.shift();
+    drawChart();
+  }
+  refresh();
+};
+
+document.getElementById('apply').addEventListener('click', async () => {
+  const t = parseFloat(document.getElementById('threshold').value);
+  const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ threshold: t }) });
+  document.getElementById('saved').textContent = res.ok ? 'Limiar atualizado.' : 'Valor inválido (0–100).';
+  setTimeout(() => document.getElementById('saved').textContent = '', 3000);
+  refresh();
+});
+
+refresh();
+setInterval(refresh, 2000);
+drawChart();
+</script>
+</body>
+</html>
