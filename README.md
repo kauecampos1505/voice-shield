@@ -1,10 +1,21 @@
-# Voice Shield 🛡️
+<p align="center">
+  <img src="assets/logo.png" alt="Voice Shield" width="128">
+</p>
 
-**Detector open-source de voz clonada (deepfake) em tempo real para chamadas e lives — 100% local.**
+<h1 align="center">Voice Shield 🛡️</h1>
+
+<p align="center">
+  <strong>Detector open-source de voz clonada (deepfake) em tempo real para chamadas e lives — 100% local.</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Licença MIT"></a>
+  <a href="https://github.com/kauecampos1505/voice-shield/actions/workflows/ci.yml"><img src="https://github.com/kauecampos1505/voice-shield/actions/workflows/ci.yml/badge.svg" alt="Status do CI"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/version-0.1.0-blue.svg" alt="Versão 0.1.0">
+</p>
 
 Com 3 segundos de amostra, hoje é possível clonar a voz de qualquer pessoa. Golpes com voz clonada explodiram — a Pindrop registrou alta de mais de 1.300% em fraudes de voz deepfake — e atingem call centers, empresas, criadores e famílias. As ferramentas de detecção existentes são enterprise, fechadas e caras (Reality Defender: US$ 399/mês; Resemble AI Detect: US$ 350/mês). O Voice Shield é a alternativa aberta e gratuita: ele ouve o áudio da chamada, analisa cada janela de ~4 segundos com um modelo de anti-spoofing e mostra um score de 0 a 100 com alerta na tela — sem que nenhum áudio saia da sua máquina.
-
-![Voice Shield](assets/logo.png)
 
 > **English summary:** Voice Shield is a free, open-source, real-time cloned-voice (deepfake) detector for calls and livestreams. It analyzes system audio locally on CPU with an AASIST-L ONNX model, shows a live 0–100 spoof score on a local web dashboard and an OBS dock, and never sends audio anywhere. See [README.en.md](README.en.md) for the full English version.
 
