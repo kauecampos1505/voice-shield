@@ -1,10 +1,21 @@
-# Voice Shield 🛡️
+<p align="center">
+  <img src="assets/logo.png" alt="Voice Shield" width="128">
+</p>
 
-**Free, open-source, real-time cloned-voice (deepfake) detector for calls and livestreams — 100% local.**
+<h1 align="center">Voice Shield 🛡️</h1>
+
+<p align="center">
+  <strong>Free, open-source, real-time cloned-voice (deepfake) detector for calls and livestreams — 100% local.</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+  <a href="https://github.com/kauecampos1505/voice-shield/actions/workflows/ci.yml"><img src="https://github.com/kauecampos1505/voice-shield/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/version-0.1.0-blue.svg" alt="Version 0.1.0">
+</p>
 
 With 3 seconds of audio, anyone's voice can be cloned today. Cloned-voice scams have exploded — Pindrop recorded a rise of over 1,300% in voice-deepfake fraud — hitting call centers, companies, creators and families. Existing detection tools are enterprise, closed and expensive (Reality Defender: $399/month; Resemble AI Detect: $350/month). Voice Shield is the free, open alternative: it listens to call audio, analyzes each ~4-second window with an anti-spoofing model, and shows a 0–100 score with an on-screen alert — without any audio ever leaving your machine.
-
-![Voice Shield](assets/logo.png)
 
 > **Versão em português:** see [README.md](README.md) for the full Portuguese documentation.
 
