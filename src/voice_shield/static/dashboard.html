@@ -3,102 +3,439 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Voice Shield — painel local de detecção de voz clonada (deepfake) em tempo real.">
 <title>Voice Shield — Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b1220; --panel:#12203a; --panel2:#0e1a2e; --text:#e5eefb; --muted:#8ea3c0;
-          --cyan:#22d3ee; --green:#34d399; --amber:#fbbf24; --red:#f87171; --line:#1f3355; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; align-items:center; gap:14px; padding:18px 24px; border-bottom:1px solid var(--line); }
-  header img { width:48px; height:48px; border-radius:12px; }
-  header h1 { font-size:20px; margin:0; }
-  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
-  main { max-width:980px; margin:0 auto; padding:24px; display:grid; gap:18px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; }
-  .score-row { display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
-  .score { font-size:56px; font-weight:800; line-height:1; }
-  .score small { font-size:18px; color:var(--muted); }
-  .verdict { font-size:18px; font-weight:700; padding:8px 16px; border-radius:999px; background:#123524; color:var(--green); }
-  .verdict.warn { background:#3a2c07; color:var(--amber); }
-  .verdict.alert { background:#3d1113; color:var(--red); }
-  .bar { height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; margin-top:14px; }
-  .bar > div { height:100%; width:0%; background:linear-gradient(90deg,var(--green),var(--amber) 60%,var(--red)); transition:width .3s; }
-  .meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:16px; }
-  .meta div { background:var(--panel2); border-radius:10px; padding:10px 12px; }
-  .meta span { display:block; font-size:12px; color:var(--muted); }
-  .meta strong { font-size:18px; }
-  canvas { width:100%; height:140px; background:var(--panel2); border-radius:10px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
-  th { color:var(--muted); font-size:12px; text-transform:uppercase; }
-  .badge { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; }
-  .badge.alert { background:#3d1113; color:var(--red); }
-  .badge.result { background:#132a4a; color:var(--cyan); }
-  label { font-size:13px; color:var(--muted); }
-  input[type=number] { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; width:90px; }
-  button { background:var(--cyan); color:#04202a; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; }
-  button:hover { filter:brightness(1.1); }
-  footer { color:var(--muted); font-size:12px; text-align:center; padding:0 24px 24px; }
-  .empty { color:var(--muted); font-size:14px; }
+  :root {
+    --bg: #0b1220;
+    --bg-soft: #0e1930;
+    --panel: #101d33;
+    --panel-2: #0d1829;
+    --panel-3: #132641;
+    --text: #e6eef9;
+    --muted: #93a6c4;
+    --muted-2: #6b7f9f;
+    --line: #1e3357;
+    --line-soft: #16294a;
+    --cyan: #22d3ee;
+    --cyan-dim: #0e7490;
+    --cyan-soft: rgba(34, 211, 238, .12);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, .12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, .12);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, .12);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 10px 30px rgba(2, 6, 18, .45);
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(34, 211, 238, .10), transparent 60%),
+      radial-gradient(700px 420px at -10% 0%, rgba(34, 211, 238, .06), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 28px;
+    background: rgba(11, 18, 32, .82);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .brand img { width: 46px; height: 46px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); flex-shrink: 0; }
+  .brand h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+  .brand h1 span { color: var(--cyan); }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .header-status { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12.5px; font-weight: 600; letter-spacing: .02em;
+    padding: 7px 13px; border-radius: 999px;
+    background: var(--panel-3); color: var(--muted);
+    border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); flex-shrink: 0; }
+  .pill.on { background: var(--green-soft); color: var(--green); border-color: rgba(52, 211, 153, .35); }
+  .pill.on .dot { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2.4s infinite; }
+  .pill.off { background: var(--panel-3); color: var(--muted); }
+  @keyframes blink { 50% { opacity: .45; } }
+
+  /* ---------- Hero ---------- */
+  .hero { max-width: 1080px; margin: 0 auto; padding: 28px 28px 6px; }
+  .hero h2 { font-size: 26px; margin: 0 0 6px; font-weight: 800; letter-spacing: -.02em; }
+  .hero h2 span { color: var(--cyan); }
+  .hero p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; max-width: 720px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .fact {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 7px 13px;
+  }
+  .fact svg { width: 15px; height: 15px; color: var(--cyan); flex-shrink: 0; }
+
+  /* ---------- Layout ---------- */
+  main { max-width: 1080px; margin: 0 auto; padding: 18px 28px 28px; display: grid; gap: 18px; }
+  .card {
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+  }
+  .card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+  .card-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; }
+  .card-head p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .card-head .hint { margin-left: auto; color: var(--muted-2); font-size: 12px; white-space: nowrap; }
+
+  /* ---------- Score / gauge ---------- */
+  .score-grid { display: grid; grid-template-columns: 250px 1fr; gap: 28px; align-items: start; }
+  .gauge-wrap { text-align: center; }
+  .gauge { position: relative; width: 220px; margin: 0 auto; }
+  .gauge svg { display: block; width: 100%; height: auto; }
+  .gauge-value {
+    position: absolute; left: 0; right: 0; bottom: 6px;
+    font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -.03em;
+  }
+  .gauge-value small { font-size: 16px; color: var(--muted); font-weight: 600; }
+  .gauge-label { font-size: 12px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .08em; }
+  .verdict {
+    display: inline-block; margin-top: 14px;
+    font-size: 14.5px; font-weight: 700;
+    padding: 9px 18px; border-radius: 999px;
+    background: var(--green-soft); color: var(--green);
+    border: 1px solid rgba(52, 211, 153, .3);
+    transition: background .25s, color .25s, border-color .25s;
+  }
+  .verdict.warn { background: var(--amber-soft); color: var(--amber); border-color: rgba(251, 191, 36, .3); }
+  .verdict.alert { background: var(--red-soft); color: var(--red); border-color: rgba(248, 113, 113, .35); }
+  .verdict.idle { background: var(--panel-3); color: var(--muted); border-color: var(--line); }
+
+  .scale { margin-top: 20px; }
+  .scale-track { position: relative; height: 10px; background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 999px; overflow: visible; }
+  .scale-fill { position: absolute; inset: 0 auto 0 0; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--green), var(--amber) 55%, var(--red)); transition: width .35s ease; }
+  .scale-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--cyan); border-radius: 2px; }
+  .scale-tick::after { content: "limiar"; position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 600; color: var(--cyan); text-transform: uppercase; letter-spacing: .06em; }
+  .scale-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted-2); margin-top: 7px; }
+
+  /* ---------- Stat cards ---------- */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-sm);
+    padding: 13px 14px;
+  }
+  .stat .stat-icon { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .stat .stat-icon svg { width: 14px; height: 14px; color: var(--cyan); flex-shrink: 0; }
+  .stat strong { display: block; font-size: 21px; font-weight: 700; margin-top: 6px; letter-spacing: -.01em; }
+  .stat strong.ok { color: var(--green); }
+  .stat strong.bad { color: var(--red); }
+  .stat .stat-sub { font-size: 11.5px; color: var(--muted-2); margin-top: 2px; }
+
+  /* ---------- Chart ---------- */
+  canvas { width: 100%; height: 150px; background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); display: block; }
+  .legend { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* ---------- Config ---------- */
+  .config-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  label { font-size: 13.5px; font-weight: 600; }
+  input[type=number] {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 9px;
+    padding: 10px 12px; width: 96px; font: inherit; font-weight: 600;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=number]:hover { border-color: var(--cyan-dim); }
+  input[type=number]:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, .18); }
+  button {
+    background: var(--cyan); color: #04202a; border: 0; border-radius: 9px;
+    padding: 10px 20px; font: inherit; font-weight: 700; cursor: pointer;
+    transition: filter .15s, transform .1s;
+  }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #saved { color: var(--green); font-size: 13px; font-weight: 600; }
+  .note { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 14px 0 0; }
+
+  /* ---------- Events table ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+  thead th {
+    color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em;
+    background: var(--panel-2); position: sticky; top: 0;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: rgba(34, 211, 238, .04); }
+  td.score-cell { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; }
+  .badge.alert { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248, 113, 113, .3); }
+  .badge.result { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34, 211, 238, .25); }
+  .empty {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 14px; text-align: center; padding: 34px 16px;
+  }
+  .empty svg { width: 34px; height: 34px; color: var(--muted-2); }
+
+  /* ---------- Footer ---------- */
+  footer { max-width: 1080px; margin: 0 auto; padding: 0 28px 28px; color: var(--muted); font-size: 12.5px; line-height: 1.6; text-align: center; }
+  footer strong { color: var(--text); }
+
+  /* ---------- Loading state ---------- */
+  body.loading .gauge-value, body.loading #backend, body.loading #latency,
+  body.loading #results, body.loading #alerts, body.loading #maxscore, body.loading #running {
+    animation: shimmer 1.4s infinite;
+    border-radius: 6px;
+  }
+  @keyframes shimmer { 50% { opacity: .4; } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 820px) {
+    header { padding: 12px 16px; }
+    .brand p { display: none; }
+    .hero { padding: 22px 16px 4px; }
+    .hero h2 { font-size: 21px; }
+    main { padding: 14px 16px 20px; }
+    .card { padding: 18px; }
+    .score-grid { grid-template-columns: 1fr; gap: 20px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .header-status .pill-label { display: none; }
+  }
+  @media (max-width: 420px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .gauge { width: 190px; }
+    .gauge-value { font-size: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
-<body>
+<body class="loading">
 <header>
-  <img src="/logo.png" alt="Voice Shield">
-  <div>
-    <h1>Voice Shield</h1>
-    <p>Detecção de voz clonada em tempo real — 100% local, nada sai da sua máquina.</p>
+  <div class="brand">
+    <img src="/logo.png" alt="Logotipo do Voice Shield">
+    <div>
+      <h1>Voice <span>Shield</span></h1>
+      <p>Detecção de voz clonada em tempo real — 100% local, nada sai da sua máquina.</p>
+    </div>
+  </div>
+  <div class="header-status">
+    <span class="pill" id="status-pill"><span class="dot"></span><span id="status-pill-text">conectando…</span></span>
   </div>
 </header>
+
+<section class="hero">
+  <h2>Proteção contra voz clonada, <span>em tempo real</span>.</h2>
+  <p>O Voice Shield ouve o áudio da chamada, analisa cada janela de ~4 segundos com um modelo de anti-spoofing e mostra um score de 0 a 100 com alerta na tela — sem que nenhum áudio saia da sua máquina.</p>
+  <div class="facts">
+    <span class="fact">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      100% local e privado
+    </span>
+    <span class="fact">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+      Modelo AASIST-L · roda em CPU
+    </span>
+    <span class="fact">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      Alerta após 2 janelas suspeitas
+    </span>
+  </div>
+</section>
+
 <main>
-  <section class="card">
-    <div class="score-row">
-      <div class="score"><span id="score">—</span><small> / 100</small></div>
-      <div><span id="verdict" class="verdict">aguardando áudio</span></div>
+  <section class="card" aria-labelledby="score-title">
+    <div class="card-head">
+      <h2 id="score-title">Score atual</h2>
+      <p>Probabilidade de a voz ser sintética — 0 é real, 100 é clonada.</p>
+      <span class="hint">Atualiza a cada janela (~4 s)</span>
     </div>
-    <div class="bar"><div id="barfill"></div></div>
-    <div class="meta">
-      <div><span>Backend</span><strong id="backend">—</strong></div>
-      <div><span>Latência (última janela)</span><strong id="latency">—</strong></div>
-      <div><span>Janelas analisadas</span><strong id="results">0</strong></div>
-      <div><span>Alertas</span><strong id="alerts">0</strong></div>
-      <div><span>Maior score</span><strong id="maxscore">0</strong></div>
-      <div><span>Status</span><strong id="running">—</strong></div>
+    <div class="score-grid">
+      <div class="gauge-wrap">
+        <div class="gauge" role="img" aria-label="Medidor de score de voz clonada">
+          <svg viewBox="0 0 220 122" aria-hidden="true">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="55%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#f87171"/>
+              </linearGradient>
+            </defs>
+            <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#16294a" stroke-width="14" stroke-linecap="round"/>
+            <path id="gauge-arc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="282.74" style="transition: stroke-dashoffset .4s ease"/>
+            <circle cx="20" cy="110" r="4" fill="#34d399"/>
+            <circle cx="200" cy="110" r="4" fill="#f87171"/>
+          </svg>
+          <div class="gauge-value"><span id="score">—</span><small> / 100</small></div>
+          <div class="gauge-label">score de voz clonada</div>
+        </div>
+        <div><span id="verdict" class="verdict idle" role="status" aria-live="polite">aguardando áudio</span></div>
+      </div>
+      <div>
+        <div class="scale" aria-hidden="true">
+          <div class="scale-track">
+            <div class="scale-fill" id="barfill"></div>
+            <div class="scale-tick" id="threshold-tick" style="left: 50%"></div>
+          </div>
+          <div class="scale-labels"><span>0 · voz real</span><span>30 · atenção</span><span>50 · suspeito</span><span>100 · clonada</span></div>
+        </div>
+        <div class="stats" style="margin-top: 18px">
+          <div class="stat">
+            <span class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+              Backend
+            </span>
+            <strong id="backend">—</strong>
+            <div class="stat-sub">motor de detecção ativo</div>
+          </div>
+          <div class="stat">
+            <span class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              Latência
+            </span>
+            <strong id="latency">—</strong>
+            <div class="stat-sub">última janela analisada</div>
+          </div>
+          <div class="stat">
+            <span class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+              Janelas
+            </span>
+            <strong id="results">0</strong>
+            <div class="stat-sub">janelas analisadas</div>
+          </div>
+          <div class="stat">
+            <span class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              Alertas
+            </span>
+            <strong id="alerts">0</strong>
+            <div class="stat-sub">alertas emitidos</div>
+          </div>
+          <div class="stat">
+            <span class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+              Maior score
+            </span>
+            <strong id="maxscore">0</strong>
+            <div class="stat-sub">pico registrado na sessão</div>
+          </div>
+          <div class="stat">
+            <span class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              Status
+            </span>
+            <strong id="running">—</strong>
+            <div class="stat-sub">monitoramento de áudio</div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2 style="margin:0 0 12px;font-size:16px">Score ao longo do tempo</h2>
-    <canvas id="chart" width="900" height="140"></canvas>
+  <section class="card" aria-labelledby="chart-title">
+    <div class="card-head">
+      <h2 id="chart-title">Score ao longo do tempo</h2>
+      <p>Últimas 60 janelas analisadas.</p>
+      <span class="hint">Linha tracejada = limiar de alerta</span>
+    </div>
+    <canvas id="chart" width="900" height="150" role="img" aria-label="Gráfico do score de voz clonada ao longo do tempo"></canvas>
+    <div class="legend">
+      <span><span class="swatch" style="background:#22d3ee"></span> Score por janela</span>
+      <span><span class="swatch" style="background:#fbbf24"></span> Limiar de alerta (50)</span>
+      <span><span class="swatch" style="background:#34d399"></span> Zona segura (&lt; 30)</span>
+    </div>
   </section>
 
-  <section class="card">
-    <h2 style="margin:0 0 12px;font-size:16px">Configuração</h2>
-    <label for="threshold">Limiar de alerta (0–100):</label>
-    <input type="number" id="threshold" min="0" max="100" step="1" value="50">
-    <button id="apply">Aplicar</button>
-    <span id="saved" style="color:var(--green);font-size:13px;margin-left:8px"></span>
-    <p style="color:var(--muted);font-size:13px">Um alerta só é emitido após 2 janelas consecutivas acima do limiar, com pausa de 30 s entre alertas.</p>
+  <section class="card" aria-labelledby="config-title">
+    <div class="card-head">
+      <h2 id="config-title">Configuração</h2>
+      <p>Ajuste a sensibilidade dos alertas.</p>
+    </div>
+    <div class="config-row">
+      <label for="threshold">Limiar de alerta (0–100):</label>
+      <input type="number" id="threshold" min="0" max="100" step="1" value="50" aria-describedby="threshold-help">
+      <button id="apply" type="button">Aplicar</button>
+      <span id="saved" role="status" aria-live="polite"></span>
+    </div>
+    <p class="note" id="threshold-help">Um alerta só é emitido após 2 janelas consecutivas acima do limiar, com pausa de 30 s entre alertas. Valores mais baixos deixam o detector mais sensível — e aumentam o risco de falsos positivos.</p>
   </section>
 
-  <section class="card">
-    <h2 style="margin:0 0 12px;font-size:16px">Eventos recentes</h2>
-    <div id="events"><p class="empty">Nenhum evento ainda.</p></div>
+  <section class="card" aria-labelledby="events-title">
+    <div class="card-head">
+      <h2 id="events-title">Eventos recentes</h2>
+      <p>Resultados e alertas da sessão, do mais recente ao mais antigo.</p>
+    </div>
+    <div id="events">
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span><strong>Nenhum evento ainda.</strong><br>Os resultados das janelas analisadas e os alertas vão aparecer aqui.</span>
+      </div>
+    </div>
   </section>
 </main>
 <footer>
-  Voice Shield — ferramenta de alerta, não uma garantia. Um score alto é um sinal de risco: confirme a identidade do locutor por outro canal.
+  <strong>Voice Shield</strong> — ferramenta de alerta, não uma garantia. Um score alto é um sinal de risco: confirme a identidade do locutor por outro canal.
 </footer>
 <script>
 const history = [];
 const chart = document.getElementById('chart');
 const ctx = chart.getContext('2d');
+const GAUGE_LEN = 282.74;
 
 function drawChart() {
   ctx.clearRect(0, 0, chart.width, chart.height);
-  ctx.strokeStyle = '#1f3355';
-  ctx.beginPath(); ctx.moveTo(0, 70); ctx.lineTo(chart.width, 70); ctx.stroke();
+  // grid
+  ctx.strokeStyle = '#16294a';
+  ctx.lineWidth = 1;
+  [37.5, 75, 112.5].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chart.width, y); ctx.stroke(); });
+  // threshold line (50)
+  const ty = chart.height - 0.5 * chart.height;
+  ctx.strokeStyle = '#fbbf24';
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(chart.width, ty); ctx.stroke();
+  ctx.setLineDash([]);
   if (history.length < 2) return;
+  // area fill
+  const grad = ctx.createLinearGradient(0, 0, 0, chart.height);
+  grad.addColorStop(0, 'rgba(34, 211, 238, .28)');
+  grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+  ctx.beginPath();
+  history.forEach((v, i) => {
+    const x = (i / 59) * chart.width;
+    const y = chart.height - (v / 100) * chart.height;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.lineTo(((history.length - 1) / 59) * chart.width, chart.height);
+  ctx.lineTo(0, chart.height);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // line
   ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.beginPath();
   history.forEach((v, i) => {
     const x = (i / 59) * chart.width;
@@ -120,29 +457,43 @@ function verdictText(score, running) {
   return 'voz aparentemente real';
 }
 
+function setGauge(score) {
+  const clamped = Math.max(0, Math.min(100, score));
+  document.getElementById('gauge-arc').style.strokeDashoffset = (GAUGE_LEN * (1 - clamped / 100)).toFixed(2);
+}
+
 async function refresh() {
   const res = await fetch('/api/status');
   const s = await res.json();
+  document.body.classList.remove('loading');
   document.getElementById('score').textContent = s.current_score.toFixed(0);
+  setGauge(s.current_score);
   document.getElementById('barfill').style.width = Math.min(100, s.current_score) + '%';
+  document.getElementById('threshold-tick').style.left = Math.min(100, Math.max(0, s.threshold)) + '%';
   const v = document.getElementById('verdict');
   v.textContent = verdictText(s.current_score, s.running);
-  v.className = 'verdict ' + verdictClass(s.current_score);
+  v.className = 'verdict ' + (s.running ? verdictClass(s.current_score) : 'idle');
   document.getElementById('backend').textContent = s.backend + (s.backend === 'heuristic' ? ' (fallback)' : '');
   document.getElementById('latency').textContent = s.last_latency_ms.toFixed(0) + ' ms';
   document.getElementById('results').textContent = s.results_count;
   document.getElementById('alerts').textContent = s.alerts_count;
   document.getElementById('maxscore').textContent = s.max_score.toFixed(0);
-  document.getElementById('running').textContent = s.running ? 'monitorando' : 'parado';
+  const runningEl = document.getElementById('running');
+  runningEl.textContent = s.running ? 'monitorando' : 'parado';
+  runningEl.className = s.running ? 'ok' : '';
+  const pill = document.getElementById('status-pill');
+  pill.classList.toggle('on', !!s.running);
+  pill.classList.toggle('off', !s.running);
+  document.getElementById('status-pill-text').textContent = s.running ? 'monitorando' : 'parado';
   document.getElementById('threshold').value = s.threshold;
   const box = document.getElementById('events');
   const evs = (s.last_events || []).slice().reverse();
   if (evs.length) {
-    box.innerHTML = '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Score</th><th>Backend</th><th>Mensagem</th></tr></thead><tbody>' +
+    box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Score</th><th>Backend</th><th>Mensagem</th></tr></thead><tbody>' +
       evs.map(e => `<tr><td>${new Date(e.timestamp * 1000).toLocaleTimeString('pt-BR')}</td>` +
         `<td><span class="badge ${e.kind}">${e.kind === 'alert' ? 'ALERTA' : 'resultado'}</span></td>` +
-        `<td>${e.spoof_score.toFixed(0)}</td><td>${e.backend}</td><td>${e.message || '—'}</td></tr>`).join('') +
-      '</tbody></table>';
+        `<td class="score-cell">${e.spoof_score.toFixed(0)}</td><td>${e.backend}</td><td>${e.message || '—'}</td></tr>`).join('') +
+      '</tbody></table></div>';
   }
 }
 
