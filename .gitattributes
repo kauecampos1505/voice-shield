@@ -1,0 +1,4 @@
+# O código principal deste projeto é Python. Os arquivos abaixo continuam
+# funcionando normalmente — só não contam na barra de linguagens do GitHub.
+/src/voice_shield/static/** linguist-vendored
+/.github/** linguist-vendored
